@@ -1,0 +1,308 @@
+/**
+ * Admin Statistik Page Styles
+ * Dedicated CSS for statistics dashboard page
+ * Clean, minimal, and non-conflicting with main admin styles
+ */
+
+/* ============================================
+   COLOR OVERRIDE - PRIMARY TO GREEN
+   ============================================ */
+/* Override Bootstrap primary color to match green theme */
+.btn-primary {
+    background-color: #28a745;
+    border-color: #28a745;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-primary:active {
+    background-color: #218838;
+    border-color: #1e7e34;
+}
+
+.btn-outline-primary {
+    color: #28a745;
+    border-color: #28a745;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary:focus,
+.btn-outline-primary:active {
+    background-color: #28a745;
+    border-color: #28a745;
+    color: #fff;
+}
+
+.badge-primary {
+    background-color: #28a745;
+}
+
+.text-primary {
+    color: #28a745 !important;
+}
+
+.border-primary {
+    border-color: #28a745 !important;
+}
+
+/* ============================================
+   SKELETON LOADER
+   ============================================ */
+.skeleton-loader {
+    position: relative;
+    overflow: hidden;
+    background: #f0f0f0;
+    border-radius: 8px;
+}
+
+.skeleton-loader::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.6),
+        transparent
+    );
+    animation: skeleton-loading 1.5s infinite;
+}
+
+@keyframes skeleton-loading {
+    to {
+        left: 100%;
+    }
+}
+
+.map-skeleton {
+    height: 400px;
+    margin-bottom: 20px;
+}
+
+.map-container {
+    position: relative;
+    min-height: 400px;
+}
+
+.map-skeleton-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: #666;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 10;
+}
+
+/* ============================================
+   LOADING BUTTON STATE
+   ============================================ */
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin-left: -8px;
+    margin-top: -8px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spinner 0.6s linear infinite;
+}
+
+@keyframes spinner {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* ============================================
+   MODERN STAT CARDS - CLEAN & MINIMAL
+   ============================================ */
+.stat-card-modern {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+    overflow: hidden;
+    height: 100%;
+}
+
+.stat-card-modern:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.stat-card-modern .card-body {
+    padding: 1.5rem;
+    position: relative;
+}
+
+.stat-card-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.5rem;
+}
+
+.stat-card-number {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0.5rem 0;
+    color: #2c3e50;
+}
+
+.stat-card-footer {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid #f0f0f0;
+}
+
+.stat-card-icon {
+    position: absolute;
+    right: 1.5rem;
+    top: 1.5rem;
+    font-size: 1.75rem;
+    opacity: 0.1;
+    color: #2c3e50;
+}
+
+/* Border accent variants */
+.stat-card-success {
+    border-left: 4px solid #28a745;
+}
+
+.stat-card-success .stat-card-icon {
+    color: #28a745;
+}
+
+.stat-card-warning {
+    border-left: 4px solid #ffc107;
+}
+
+.stat-card-warning .stat-card-icon {
+    color: #ffc107;
+}
+
+.stat-card-info {
+    border-left: 4px solid #17a2b8;
+}
+
+.stat-card-info .stat-card-icon {
+    color: #17a2b8;
+}
+
+.stat-card-danger {
+    border-left: 4px solid #dc3545;
+}
+
+.stat-card-danger .stat-card-icon {
+    color: #dc3545;
+}
+
+/* ============================================
+   SECTION HEADERS - CLEAN
+   ============================================ */
+.section-header {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.section-header h4 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: #495057;
+    margin: 0;
+}
+
+.section-header h4 i {
+    color: #6c757d;
+    font-size: 1rem;
+}
+
+/* ============================================
+   CONTENT CARDS - CLEAN
+   ============================================ */
+.content-card {
+    background: white;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+}
+
+.content-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+}
+
+.content-card .card-body {
+    padding: 1.5rem;
+}
+
+.content-stat-number {
+    font-size: 1.75rem;
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+    color: #2c3e50;
+}
+
+.content-stat-label {
+    font-size: 0.8rem;
+    color: #6c757d;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+}
+
+/* ============================================
+   RESPONSIVE ADJUSTMENTS
+   ============================================ */
+@media (max-width: 768px) {
+    .stat-card-number {
+        font-size: 1.75rem;
+    }
+
+    .map-container {
+        min-height: 300px;
+    }
+
+    .map-skeleton {
+        height: 300px;
+    }
+}
+
+@media (max-width: 576px) {
+    .stat-card-modern .card-body {
+        padding: 1rem;
+    }
+
+    .stat-card-number {
+        font-size: 1.5rem;
+    }
+
+    .stat-card-icon {
+        font-size: 1.25rem;
+        right: 1rem;
+        top: 1rem;
+    }
+}

@@ -1,0 +1,74 @@
+@extends('template')
+
+@section('title')
+Visiting Professor
+@endsection
+
+@section('content')
+
+@section('nav')
+<li class="breadcrumb-item text-sm text-white active" aria-current="page">Update Visiting Professor</li>
+</ol>
+<h6 class="font-weight-bolder text-white mb-0">Update Visiting Professor</h6>
+@endsection
+
+<div class="container-fluid py-4">
+  <div class="row">
+    <div class="col-12">
+      <div class="card mb-4">
+        <div class="card-header pb-0">
+          <div class="row">
+            <div class="col-10">
+              <center><h6>Update Visiting Professor</h6></center>
+          </div>
+
+      </div>
+
+
+  </div>
+  <div class="card-body px-0 pt-0 pb-2" style="min-height: calc(100vh - 250px)">
+    <form action="{{ route('editvisiting',$visiting->visiting_id)}}" method="post" enctype='multipart/form-data'>
+            @csrf
+            
+            <div class=" px-3 pt-0 pb-2">
+              <label>Title</label>
+              <input type="text" class="form-control" name="title" value="{{$visiting->title}}">
+            </div>
+            <div class=" px-3 pt-0 pb-2">
+              <label>Content</label>
+              <textarea name="content" class="form-control" id="summernote1" cols="30" rows="20">{{$visiting->content}}</textarea>
+            </div>
+           
+           
+            <div class=" px-4 pt-4 pb-2">
+                   <button  class="btn btn-success waves-effect waves-light" type="submit" >Update</button>
+                   <a href="{{route('visiting',$visiting->visiting_id)}}" class="btn btn-secondary">Cancel</a>
+                  </div>
+           
+
+          </form>
+ 
+</div>
+</div>
+</div>
+</div>
+
+
+</div>
+
+
+
+@endsection
+@section('script')
+<script>
+  $('#summernote').summernote({
+    height:200
+  });
+  $('#summernote1').summernote({
+    height:200
+  });
+  $('#summernote2').summernote({
+    height:200
+  });
+</script>
+@endsection

@@ -1,0 +1,36 @@
+Hilirisasi Riset Unand
+
+Database
+
+[OK] - categoris
+[OK] - products
+[OK] - product_images
+[OK] - client
+[OK] - news
+[OK] - settings
+[OK] - banner
+[OK] - users
+[OK] - pages
+[OK] - about
+
+
+
+Revisi Sabtu 21 Oktober 2023
+
+[OK] barang ganti sama produk inovasi
+
+[OK] tambahin menu pada footer kalkulator valuasi teknologi link ke https://sikav.kemendikbud.go.id/
+
+[OK] tambahin pada tabel produk jumlah dilihat
+
+[OK] tambahkan produk banyak dilihat di bawah filter kategori
+
+[OK] Masa depanmu dimulai dari sini dihalaman home user di input dari database
+
+[OK] tambahkan popup pada hubungi kami yang dikirimkan ke email nama email no telp pesan
+
+[OK] di footer sesuaikan navbar diatas
+
+[  ] dual bahasa - bg riyan
+
+[  ] tambahkan statistik kunjungan page halaman - fadli

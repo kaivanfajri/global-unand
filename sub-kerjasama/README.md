@@ -1,0 +1,12 @@
+revisi Kerjasama
+- allah gaada gambar / logo mitranya
+- dashboard perbaiki
+- berita Kerjasama perbaiki
+- mitra dan perusahaan Kerjasama perbaiki + index kriteria
+- statistik pake count
+- dashboard admin fizi
+- unduhan template mou perbaiki
+- form pengajuan Kerjasama fizi
+- notification Kerjasama expire (pending)
+- fitur klasifikasi Kerjasama (pending)
+- crud pengajuan, berita, mitra, statistik, template fizi
