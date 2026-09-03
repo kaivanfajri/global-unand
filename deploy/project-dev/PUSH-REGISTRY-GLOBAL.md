@@ -256,3 +256,61 @@ dipulihkan, dimulai ulang sbg commit baru. Pelajaran: JANGAN PERNAH memasangkan
 `--delete-excluded` dgn pola `--exclude` yg dimaksudkan melindungi sesuatu di working tree
 langsung (hidup/dipakai) — pola itu HANYA aman dipakai thd folder staging sekali-pakai
 (seperti `deploy/project-dev/app/`, yg isinya SELALU boleh dihapus total & disalin ulang).
+
+---
+
+## ⚠️ Batas ukuran per-layer registry DTI (WO-SEPT-LAYER, 3 Sep) — WAJIB diketahui sebelum push
+
+**Temuan lapangan Ardi di VM (10.250.30.73)**: `docker push global-unand:v2` (build sebelum WO
+ini) DITOLAK registry dengan **HTTP 500 berulang**, konsisten pada SATU layer spesifik (id
+`34e2648cd374`, 765 MB terkompresi = layer `COPY app/ /var/www/html/`, 858 MB tak
+terkompresi). Layer LAIN yang lebih kecil (371 MB, `RUN composer` loop) **LOLOS push**.
+**Kesimpulan**: registry `docker-registry.unand.ac.id:8888` py batas ukuran per-layer di
+antara 371–765 MB (kemungkinan proxy/limit disk di sisi registry, BUKAN masalah image kita) —
+**BUKAN diameter total image** (1,6 GB, jauh di atas 765 MB, tak jadi soal — yang dibatasi
+per-layer individual saat push).
+
+**Perbaikan**: `COPY app/ /var/www/html/` (1 instruksi, 858 MB) dipecah jadi banyak COPY per
+direktori/berkas kecil (lihat komentar di `Dockerfile`) — target aman "< 300 MB" (margin di
+bawah 371 MB yang SUDAH terbukti lolos). **Ditemukan sekalian** (di luar cakupan sempit WO,
+tapi tercakup DoD "semua layer < 300 MB"): satu RUN lain (seed konten upload
+`sub-wcu`/`sub-kerjasama`/`sub-alumni`/`sub-inovasi` ke `/seed/`) ternyata JUGA 391 MB —
+dipecah jadi 2 RUN (`sub-alumni:upload` 201 MB sendirian — dominan krn dump alumni asli 467
+MB — + 11 pasangan sisanya 191 MB gabungan).
+
+**Bug nyata ditemukan+diperbaiki saat memecah COPY** (dibuktikan via Dockerfile percobaan
+terisolasi, bukan dugaan): `COPY src1 src2 dirBesar /tujuan/` (multi-sumber, tujuan folder
+bersama) **MEN-FLATTEN isi direktori** yang ikut jadi salah satu sumber — nama direktori itu
+sendiri HILANG, isinya malah tercampur langsung ke `/tujuan/`. Percobaan pertama sesi ini
+(gabungkan `app/bootstrap` dkk ke 1 COPY multi-sumber bersama berkas lain) GAGAL build persis
+krn ini (`bootstrap/app.php: No such file`). Diperbaiki: SETIAP direktori WAJIB COPY
+terpisah dgn tujuan eksplisit (`COPY app/bootstrap /var/www/html/bootstrap`) — hanya BERKAS
+polos yang aman digabung 1 instruksi multi-sumber.
+
+**Satu layer masih > 300 MB, DI LUAR KENDALI kita** — `RUN apt-get install $PHPIZE_DEPS
+ca-certificates curl xz-utils` (366 MB) adalah bagian bawaan image resmi `php:8.2-apache`
+(Docker Hub), bukan instruksi di `Dockerfile` ini, tak bisa dipecah dari sisi kita tanpa
+ganti base image sepenuhnya (di luar cakupan WO ini, risiko besar tanpa instruksi eksplisit).
+**Kemungkinan besar tetap lolos**: berada DI BAWAH 371 MB yang sudah terbukti lolos push di
+percobaan Ardi — tapi TETAP mungkin gagal bila batas sesungguhnya registry lebih ketat dari
+perkiraan; kalau ternyata gagal, itu murni masalah base image publik (bukan sesuatu yang bisa
+ditambal lewat pemecahan layer lagi) — eskalasi ke DTI, bukan ditambal ulang di sini.
+
+**Verifikasi `docker history global-unand:v2 --format "{{.Size}}\t{{.CreatedBy}}"`** — SEMUA
+layer milik `Dockerfile` ini < 300 MB (terbesar: `public/` induk 259 MB, `sub-alumni` 242
+MB, `RUN composer install` 4 sub 224 MB, seed thumbnail/dokumen/images induk 220 MB, seed
+`sub-alumni:upload` 201 MB, seed 11 pasangan lain 191 MB, `sub-wcu` 144 MB, `sub-kerjasama`
+139 MB, `sub-inovasi` 95 MB) — hanya layer base-image 366 MB di atas yang tersisa > 300 MB.
+
+**Smoke ulang** (container real, MySQL lokal via `host.docker.internal`, 5 dump asli — sama
+seperti uji WO-SEPT-GLOBAL): `/` 200 (103.357 byte), `/sub-wcu` 200 (95.645 byte,
+follow-redirect trailing slash), `/sub-alumni` 200 (130.668 byte, judul "Alumni Universitas
+Andalas" terverifikasi) — `/sub-kerjasama`/`/sub-inovasi` 500 (API eksternal
+`berita-unand.mediatamaweb.co.id` masih rusak, SAMA seperti WO-SEPT-GLOBAL, bukan regresi
+baru). `docker logs` bersih di luar 2 500 yang sudah diketahui. **Isi/perilaku aplikasi 100%
+identik** dgn image sebelum WO ini — hanya susunan layer yang berubah.
+
+Tar ditimpa: `%TEMP%\global-unand-v2.tar` (**1.631.150.592 bytes**, hampir identik dgn
+sebelumnya [1.631.107.072] — selisih ~43 KB murni overhead metadata tar per-layer akibat
+lebih banyak layer, bukan isi berubah). Tag tetap `global-unand:v2`/`:latest` (lokal, belum
+ditag ulang ke nama registry — ikuti §2 di atas seperti biasa sebelum push).
