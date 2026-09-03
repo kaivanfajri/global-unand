@@ -51,6 +51,7 @@ rsync -a --delete --delete-excluded \
     --exclude='/.vscode' \
     --exclude='/info.php' \
     --exclude='/manluy.txt' \
+    --exclude='/miyo.txt' \
     --exclude='/cgi-bin' \
     --exclude='/.well-known' \
     "$REPO_ROOT/" "$DEST/"
