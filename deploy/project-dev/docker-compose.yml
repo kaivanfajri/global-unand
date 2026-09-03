@@ -1,0 +1,30 @@
+# WO-DOCKER-GLOBAL -- pola sama persis sdgs-center (WO-DOCKER-UNAND Fase B). 1 SERVICE SAJA
+# (app+webserver 1 container). TANPA service db -- MySQL = mysql-server di VM (di luar
+# container). Volume: config/.env (env_file, TIDAK di-commit) + storage-data (log/cache) +
+# thumbnail/dokumen/images-data (konten upload admin, HARUS selamat dari re-deploy image --
+# di-seed sekali dari image saat volume kosong, lihat entrypoint.sh/PUSH-REGISTRY-GLOBAL.md).
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: global-unand:v1
+    container_name: global-unand-app
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    env_file:
+      - ./config/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # mysql-server VM dari sisi Linux Docker engine
+    volumes:
+      - storage-data:/var/www/html/storage
+      - thumbnail-data:/var/www/html/public/thumbnail
+      - dokumen-data:/var/www/html/public/dokumen
+      - images-data:/var/www/html/public/images
+
+volumes:
+  storage-data:
+  thumbnail-data:
+  dokumen-data:
+  images-data:

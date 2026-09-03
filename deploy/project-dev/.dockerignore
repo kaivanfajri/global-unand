@@ -1,0 +1,37 @@
+# WO-DOCKER-GLOBAL: lapis pertahanan KEDUA (stage-app.sh rsync exclude = lapis PERTAMA) --
+# sengaja tumpang tindih, bukan duplikasi sia-sia: kalau satu lapis lupa diperbarui, lapis
+# lain tetap menahan. Path di sini relatif thd build context (folder ini), jadi berprefiks
+# app/ untuk apa pun di dalam staging.
+app/.env
+app/.env.*
+!app/.env.example
+config/.env
+
+app/.git
+app/.git/
+app/.gitignore
+
+app/node_modules
+app/.claude
+app/.fleet
+app/.phpunit.cache
+app/.phpunit.result.cache
+
+app/vendor
+app/storage
+app/tests
+app/deploy
+app/.idea
+app/.vscode
+
+app/info.php
+app/manluy.txt
+app/cgi-bin
+app/.well-known
+
+# Berkas kerja folder ini sendiri -- tak perlu ikut build context.
+*.sql
+*.sql.gz
+*.md
+!README.md
+.git
