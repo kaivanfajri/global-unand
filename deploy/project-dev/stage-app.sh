@@ -54,6 +54,22 @@ rsync -a --delete --delete-excluded \
     --exclude='/miyo.txt' \
     --exclude='/cgi-bin' \
     --exclude='/.well-known' \
+    --exclude='/sub-wcu/vendor' --exclude='/sub-wcu/storage' --exclude='/sub-wcu/tests' \
+    --exclude='/sub-wcu/.idea' --exclude='/sub-wcu/.vscode' --exclude='/sub-wcu/.well-known' \
+    --exclude='/sub-kerjasama/vendor' --exclude='/sub-kerjasama/storage' --exclude='/sub-kerjasama/tests' \
+    --exclude='/sub-kerjasama/.idea' --exclude='/sub-kerjasama/.vscode' --exclude='/sub-kerjasama/.well-known' \
+    --exclude='/sub-alumni/vendor' --exclude='/sub-alumni/storage' --exclude='/sub-alumni/tests' \
+    --exclude='/sub-alumni/.idea' --exclude='/sub-alumni/.vscode' --exclude='/sub-alumni/.well-known' \
+    --exclude='/sub-inovasi/vendor' --exclude='/sub-inovasi/storage' --exclude='/sub-inovasi/tests' \
+    --exclude='/sub-inovasi/.idea' --exclude='/sub-inovasi/.vscode' --exclude='/sub-inovasi/.well-known' \
     "$REPO_ROOT/" "$DEST/"
+    # WO-SEPT-GLOBAL: 4 sub-aplikasi ditambahkan di atas sbg baris EKSPLISIT satu per satu
+    # (bukan digenerate lewat loop/command-substitution dalam rsync -- sengaja, demi mudah
+    # dibaca/diaudit lurus dari atas ke bawah, bukan demi ringkas). Tiap sub py vendor/
+    # storage/tests SENDIRI (folder sibling app induk, bukan modul) -- exclude DI-ANCHOR PER
+    # SUB ('/sub-wcu/vendor', bukan 'vendor' polos) krn pola unanchored SUDAH TERBUKTI
+    # bermasalah 2x sesi ini (public/template/assets/vendor keduanya, WO-VENDOR-STAGING).
+    # node_modules tak perlu diulang per-sub -- baris 'node_modules' tanpa anchor di atas
+    # SUDAH mencakup kedalaman berapa pun, termasuk di dalam tiap sub.
 
 echo "[stage-app] Selesai. Cek isi: ls -la $DEST"

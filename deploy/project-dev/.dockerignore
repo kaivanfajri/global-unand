@@ -5,7 +5,7 @@
 app/.env
 app/.env.*
 !app/.env.example
-config/.env
+config/*.env
 
 app/.git
 app/.git/
@@ -29,6 +29,36 @@ app/manluy.txt
 app/miyo.txt
 app/cgi-bin
 app/.well-known
+
+# WO-SEPT-GLOBAL: 4 sub-aplikasi -- pola sama app/ di atas, diulang per sub (bukan
+# digenerate/disingkat) demi gampang diaudit lurus, konsisten dgn stage-app.sh.
+app/sub-wcu/vendor
+app/sub-wcu/storage
+app/sub-wcu/tests
+app/sub-wcu/.idea
+app/sub-wcu/.vscode
+app/sub-wcu/.well-known
+
+app/sub-kerjasama/vendor
+app/sub-kerjasama/storage
+app/sub-kerjasama/tests
+app/sub-kerjasama/.idea
+app/sub-kerjasama/.vscode
+app/sub-kerjasama/.well-known
+
+app/sub-alumni/vendor
+app/sub-alumni/storage
+app/sub-alumni/tests
+app/sub-alumni/.idea
+app/sub-alumni/.vscode
+app/sub-alumni/.well-known
+
+app/sub-inovasi/vendor
+app/sub-inovasi/storage
+app/sub-inovasi/tests
+app/sub-inovasi/.idea
+app/sub-inovasi/.vscode
+app/sub-inovasi/.well-known
 
 # Berkas kerja folder ini sendiri -- tak perlu ikut build context.
 *.sql

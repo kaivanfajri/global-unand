@@ -7,17 +7,33 @@ spesifik situs ini dicatat di sini.
 
 ---
 
-## 0. Sekali saja: siapkan `config/.env`
+## 0. Sekali saja: siapkan 5 `.env` (WO-SEPT-GLOBAL — induk + 4 sub, masing2 app Laravel
+## TERPISAH, py APP_KEY/DB sendiri2)
 
 ```bash
 cd deploy/project-dev
-cp config/.env.example config/.env
+cp config/global.env.example       config/global.env
+cp config/sub-wcu.env.example       config/sub-wcu.env
+cp config/sub-kerjasama.env.example config/sub-kerjasama.env
+cp config/sub-alumni.env.example    config/sub-alumni.env
+cp config/sub-inovasi.env.example   config/sub-inovasi.env
 ```
 
-**JANGAN jalankan `php artisan key:generate`.** Isi `APP_KEY=` di `config/.env` dengan nilai
-APP_KEY **produksi lama** (dipegang Ardi/DTI, sama dengan yang ada di `.env` produksi
-saat ini) — data/session terenkripsi lama bergantung pada kunci ini. Kunci baru = data lama
-tak terbaca. Isi juga `DB_USERNAME`/`DB_PASSWORD`/`APP_URL` sungguhan.
+**JANGAN jalankan `php artisan key:generate` di app MANAPUN.** Isi `APP_KEY=` tiap berkas
+dengan nilai APP_KEY **produksi lama app itu sendiri** (dipegang Ardi/DTI — LIMA nilai
+BERBEDA, satu per app, bukan satu kunci dipakai bersama) — data/session terenkripsi lama
+bergantung pada kunci masing2. Kunci baru = data lama app itu tak terbaca. Isi juga
+`DB_USERNAME`/`DB_PASSWORD`/`APP_URL` sungguhan di tiap berkas (`DB_DATABASE` sudah benar per
+app di template: `global_2024`/`wcu`/`kerjasama`/`alumni`/`inovasi`).
+
+**Kenapa 5 berkas bind-mount, bukan `env_file` seperti WO-DOCKER-GLOBAL awal**: 5 app
+Laravel independen di 1 container, tiap app py `DB_DATABASE`/`APP_KEY`/`APP_URL` BEDA dgn
+nama variabel SAMA. `env_file` menyuntik env var ke proses container SECARA GLOBAL (bukan
+per-app) — kalau dipakai utk 5 app sekaligus, php-dotenv tiap app (defaultnya immutable,
+TIDAK menimpa var yg sudah ada di environment asli) akan mengabaikan `.env`-nya sendiri &
+diam2 memakai nilai app lain yg kebetulan sudah keburu ter-set proses-lebar. Bind-mount ke
+path `.env` masing2 app (dibaca Laravel relatif direktori app itu sendiri) menghindari
+tabrakan ini sepenuhnya. Lihat `docker-compose.yml` untuk daftar bind-mount lengkap.
 
 ## 1. Isi `app/` dari kode terbaru
 
@@ -30,16 +46,20 @@ cd deploy/project-dev
 
 ```bash
 cd deploy/project-dev
-docker build -t docker-registry.unand.ac.id:8888/global-unand:v1 \
+docker build -t docker-registry.unand.ac.id:8888/global-unand:v2 \
              -t docker-registry.unand.ac.id:8888/global-unand:latest \
-             --label org.opencontainers.image.version=v1 \
+             --label org.opencontainers.image.version=v2 \
              .
 ```
+
+**`v2`, bukan `v1` (WO-SEPT-GLOBAL)** — perubahan besar (4 sub-aplikasi ditambahkan,
+docroot & vhost berubah struktur) sengaja diberi tag baru, TIDAK menimpa `v1` yang sudah ada
+secara lokal.
 
 ## 3. Push
 
 ```bash
-docker push docker-registry.unand.ac.id:8888/global-unand:v1
+docker push docker-registry.unand.ac.id:8888/global-unand:v2
 docker push docker-registry.unand.ac.id:8888/global-unand:latest
 ```
 
@@ -128,6 +148,75 @@ test curl dijalankan dari folder scratch di luar repo manapun, bukan dari dalam 
 
 **Tidak diuji di sini** (di luar cakupan uji lokal): sertifikat HTTPS, domain publik, reverse
 proxy DTI sungguhan, login admin dengan kredensial nyata (tidak dipegang sesi ini).
+
+---
+
+## ✅ WO-SEPT-GLOBAL (3 Sep) — rebuild dari snapshot baru + 4 sub-aplikasi, image `v2`
+
+**Docroot & vhost berubah struktur** (lihat catatan di `config/webserver-config.conf`):
+`DocumentRoot` pindah dari `public/` ke `/var/www/html` (root Laravel app induk) — meniru
+arsitektur server lama persis, .htaccess akar yang mengurus rewrite ke `public/`. Ini WAJIB
+agar `sub-wcu/`, `sub-kerjasama/`, `sub-alumni/`, `sub-inovasi/` (masing2 app Laravel LENGKAP
+terpisah, folder sibling app induk) ikut terjangkau — tiap sub py `.htaccess`+`public/`
+sendiri, Apache otomatis memproses `.htaccess` direktori paling spesifik lebih dulu, TANPA
+perlu VirtualHost/Alias terpisah per sub. `sub-sdgs` SENGAJA tidak diikutkan (sudah dilayani
+`app-sdgs` lewat gateway, gateway TIDAK disentuh WO ini).
+
+**PHP dinaikkan ke 8.2** (dari 8.1) — DITEMUKAN lewat build gagal senyap (bukan preventif):
+`composer.lock` sub-kerjasama & sub-alumni PINNED ke versi paket yg butuh php >=8.2, walau
+`composer.json` kedua sub itu sendiri menyatakan batas lebih rendah ("^7.3|^8.0"/"^8.1").
+Loop composer install per-sub semula TANPA `set -e` internal, jadi kegagalan ini LOLOS TANPA
+menggagalkan build (image pertama "sukses" tapi 2 dari 4 sub 500 — `vendor/autoload.php`
+tak pernah tercipta). Diperbaiki DUA hal sekaligus: base image `php:8.2-apache` (memenuhi
+batas SEMUA 5 app) + `set -e` di kedua loop shell (storage skeleton & composer install) agar
+kegagalan serupa di masa depan MENGGAGALKAN build, bukan lolos senyap.
+
+**.env 5 berkas terpisah, bind-mount** (bukan `env_file` seperti sebelumnya) — lihat catatan
+lengkap di §0 atas: `env_file` menyuntik env var container-lebar, bentrok kalau 5 app py
+`DB_DATABASE`/`APP_KEY` beda dgn nama variabel sama.
+
+**Volume upload per sub** — diidentifikasi dari isi snapshot sungguhan, bukan tebakan:
+sub-wcu/sub-kerjasama masing2 5 volume (`document`/`download`/`file`/`gambar`/`images` —
+`data/` SENGAJA dikecualikan, isinya dataset referensi statis: CSV populasi/geojson/kode
+negara, bukan upload), sub-alumni 1 volume (`upload`), sub-inovasi 1 volume (`images`).
+
+**Dua celah `ekstrak-bersih` ditemukan+ditambal** (kelas bug sama dgn `public/template/
+assets/vendor` yg sudah pernah terjadi di WO-VENDOR-STAGING) — snapshot sumber WO ini
+sendiri (bukan staging/rsync repo) ternyata sudah hilang 2 folder vendor: root
+`public/template/assets/vendor/` (335 berkas) dan sub-inovasi `public/assets/ckeditor/
+vendor/` (1 berkas) — dipulihkan dari salinan lain snapshot yg sama
+(`Deployment/Perbaikan Deployment September/global/`, isinya diverifikasi identik).
+
+**Uji lokal** (5 dump asli diimpor ke MySQL lokal — global_2024/wcu/kerjasama/inovasi
+langsung, alumni [467MB] via `mysql < dump.sql` sekali, sesuai arahan WO "cukup sekali
+import"; compose dijalankan dgn 5 `.env` uji berisi APP_KEY acak throwaway + DB lokal, port
+dipetakan ulang ke 18081 (uji lokal saja, port 8081 dipakai container lain di mesin ini)):
+
+| Route | Hasil |
+|---|---|
+| `/` (global, berita+thumbnail) | 200, ~102 KB, thumbnail nyata (`/thumbnail/<file>.png` dkk, 5 artikel terbaru tampil) |
+| `/sub-wcu` | 200, ~94 KB, konten nyata |
+| `/sub-kerjasama` | **500** — lihat catatan di bawah |
+| `/sub-alumni` | 200, ~129 KB, konten nyata |
+| `/sub-inovasi` | **500** — lihat catatan di bawah |
+| Keamanan: `/composer.json`, `/.env` (root) | 200, TAPI isi respons = halaman biasa (catch-all Laravel), BUKAN isi berkas mentah — dikonfirmasi langsung baca body, bukan cuma status code |
+| Keamanan: `/sub-wcu/composer.json` | 404 (halaman Not Found Laravel, bukan error PHP mentah) |
+| `docker logs` (app utama) | Bersih |
+
+**`/sub-kerjasama` & `/sub-inovasi` — 500, AKAR MASALAH DIPASTIKAN bukan packaging**:
+`HomeController`/`HomeUserController` kedua sub itu memanggil API eksternal
+`berita-unand.mediatamaweb.co.id` (pola sama persis versi LAMA sdgs-center sebelum
+WO-TEMUAN-16JUL) — dicoba langsung dari dalam container: API itu SENDIRI sedang rusak
+("Error: The .env file does not exist" — punya server eksternal itu, bukan punya kita),
+konsisten di 2 percobaan + 2 endpoint (`type=kerjasama`, `type=sdgs`) beda. **Keputusan Ardi
+(3 Sep)**: dibiarkan apa adanya (sesuai instruksi "meniru arsitektur server lama" — termasuk
+kerapuhannya), TIDAK ditambal di WO ini. Kedua route ini akan otomatis 200 kembali kalau API
+eksternal itu pulih, tanpa perlu deploy ulang apa pun. Kalau nanti diputuskan perlu ditambal
+(null-safety/local-data spt sdgs-center), itu WO tersendiri — controller-nya belum diaudit
+sedalam WO-SEPT-BERITA.
+
+Tar: `%TEMP%\global-unand-v2.tar` (1.631.107.072 bytes). Image `v1` lokal TIDAK ditimpa
+(tag baru `v2`).
 
 ---
 

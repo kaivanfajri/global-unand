@@ -27,4 +27,9 @@ storage/logs/*
 # tercakup pola .env/.env.* di atas -- baris ini penegasan eksplisit).
 deploy/project-dev/app/*
 !deploy/project-dev/app/README.md
-deploy/project-dev/config/.env
+
+# WO-SEPT-GLOBAL: 5 app (induk + 4 sub) kini py .env SENDIRI2, dinamai config/global.env,
+# config/sub-wcu.env, dst -- pola nama BEDA dari .env/.env.* baris atas (bukan diawali
+# titik), jadi butuh baris eksplisit sendiri. *.env TIDAK menyentuh *.env.example (suffix
+# beda, aman tanpa perlu pengecualian eksplisit).
+deploy/project-dev/config/*.env
