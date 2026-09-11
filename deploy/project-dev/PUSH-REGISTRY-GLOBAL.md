@@ -314,3 +314,76 @@ Tar ditimpa: `%TEMP%\global-unand-v2.tar` (**1.631.150.592 bytes**, hampir ident
 sebelumnya [1.631.107.072] — selisih ~43 KB murni overhead metadata tar per-layer akibat
 lebih banyak layer, bukan isi berubah). Tag tetap `global-unand:v2`/`:latest` (lokal, belum
 ditag ulang ke nama registry — ikuti §2 di atas seperti biasa sebelum push).
+
+---
+
+## ✅ WO-SEPT-API-VIRA (11 Sep) — perbaikan Vira sub-inovasi/sub-kerjasama, image `v3`
+
+**Sumber**: paket klien `PerbaikanApiBerita/` (root SDGs) — 2 dok instruksi + source pengganti
+utk `sub-inovasi`/`sub-kerjasama`, dan `.env` `sub-alumni` versi Vira (mail+Mailchimp).
+Produksi (Eno) sudah pakai `global-unand:v2`; Vira tidak memegang source terbaru kita —
+perubahan klien diterapkan ke source KITA, bukan sebaliknya.
+
+**Diterapkan PERSIS sesuai instruksi (di-`git diff` dulu tiap berkas pengganti, SEMUA bersih,
+tanpa drift lokal, tanpa konflik)**: `sub-inovasi/config/database.php` &
+`sub-kerjasama/config/database.php` (+koneksi `global`), `sub-inovasi/app/Http/Controllers/
+HomeUserController.php`, `sub-kerjasama/app/Http/Controllers/{HomeController,
+NewsController}.php` (index()/berita() ganti panggilan Guzzle API mati →
+`App\Services\GlobalNewsService`), `{sub-inovasi,sub-kerjasama}/app/Services/
+GlobalNewsService.php` BARU (filter kategori situs induk "Hilirisasi Riset"/"Kerja Sama",
+BUKAN filter tag seperti sdgs-center — desain Vira, diterapkan apa adanya). Env baru dicatat
+(nama variabel, `DB_GLOBAL_HOST/PORT/DATABASE/USERNAME/PASSWORD` — kredensial `global_app`
+YANG SUDAH ADA, bukan akun baru) ke template `gateway-unand/global/sub-{inovasi,kerjasama}.
+env.example` + `handover-sept/` + `docker-compose.{prod,demo}.yml` (`DB_GLOBAL_HOST`
+proses-lebar app-global, pola sama `DB_HOST`).
+
+**Bug tersembunyi ditemukan+diperbaiki saat smoke** (di luar isi perbaikan Vira, BUKAN
+diasumsikan — ditemukan lewat `docker logs`/`laravel.log` container nyata): `/sub-kerjasama`
+TETAP 500 setelah source Vira terpasang — `Call to undefined function TglJam()`
+(`resources/views/landing_page/home.blade.php`). Akar masalah: `sub-kerjasama/composer.json`
+py entri autoload `"files": ["app/Helpers/tglindo.php"]` (helper tanggal berita) tersalah
+taruh di blok `autoload-dev` (hanya termuat `composer install` TANPA `--no-dev`) alih-alih
+`autoload` biasa — Dockerfile kita SELALU `--no-dev`, jadi helper itu TIDAK PERNAH termuat di
+image produksi. Bug ini SEBENARNYA sudah ada SEBELUM WO ini (bukan diperkenalkan Vira) —
+sebelumnya "tersembunyi" krn request selalu keburu gagal di panggilan API eksternal mati
+SEBELUM sampai baris render tanggal yg butuh `TglJam()`; baru "terungkap" setelah perbaikan
+Vira membuat request berhasil sampai ke tahap render. Diverifikasi presisi via `composer
+dump-autoload` langsung di container (200 setelah pindah blok) sebelum rebuild image penuh.
+`sub-wcu` py gejala IDENTIK di `composer.json`-nya (SAMA persis salah taruh) — **TIDAK
+diperbaiki** (di luar cakupan sub yg disentuh WO ini; view `sub-wcu` kebetulan tak memanggil
+`TglJam()` di halaman yg diuji, jadi tak termanifestasi sbg bug nyata SAAT INI — berpotensi
+muncul kapan saja kalau ada view lain di sub itu yg memanggilnya, dicatat sbg temuan
+terpisah).
+
+**Layer tetap < 300 MB** (aturan WO-SEPT-LAYER, diverifikasi ulang `docker history` — hanya 1
+layer bawaan base image `php:8.2-apache` 366 MB, sama seperti sebelumnya, di luar kendali
+kita).
+
+**Smoke penuh** (container real, 5 dump asli + `global_2024`, kategori diverifikasi LANGSUNG
+ke DB bukan diasumsikan — judul "Diskusi Perluasan MoU..." dkk terkonfirmasi `kategoris.
+nama_kategori`='Kerja Sama', "...ICI Expo 2026..." terkonfirmasi 'Hilirisasi Riset'): **SEMUA
+5 route 200** — `/`, `/sub-wcu`, `/sub-alumni` (regresi, tetap 200), `/sub-kerjasama` DAN
+`/sub-inovasi` (**perbaikan Vira berhasil, sebelumnya 500**). `docker logs`/`laravel.log`
+bersih, tanpa baris error tersisa.
+
+Tar baru: `%TEMP%\global-unand-v3.tar` (**1.631.151.616 bytes**). Tag bare lokal
+`global-unand:v3`/`:latest` (pola sama v2 — WAJIB `docker tag` ke nama registry sebelum push,
+lihat §2/§3 `RUNBOOK-DEPLOY-SEPTEMBER.md` repo `gateway-unand`, TIDAK diulang di sini).
+`docker-compose.prod.yml`/`.demo.yml` (repo `gateway-unand`) diperbarui ke `global-unand:v3`.
+
+**Perbandingan `.env` sub-alumni (Vira vs kita)** — kunci HANYA di versi Vira (tak di-merge,
+di luar scope eksplisit WO "mail/Mailchimp saja"): `APP_TIMEZONE`, `LOG_DEPRECATIONS_CHANNEL`,
+`MEMCACHED_HOST`, `REDIS_*` (3), `PUSHER_*`/`VITE_PUSHER_*` (9), `AWS_*` (5) — dicatat, TIDAK
+dimasukkan `handover-sept/global/sub-alumni.env`. Kunci HANYA di kita (dipertahankan):
+`MAILCHIMP_TEST_LIST_ID`, `BIRTHDAY_NOTIFY_ADMIN`, `BIRTHDAY_ADMIN_EMAIL`, `RUN_MIGRATIONS`.
+Blok mail+Mailchimp digabung APA ADANYA dari Vira ke `handover-sept/global/sub-alumni.env`
+(gitignored, nilai rahasia TIDAK muncul di sini/laporan/commit manapun) — termasuk
+`BIRTHDAY_MAILCHIMP_DRY_RUN=false` (BUKAN `true`/simulasi spt default aman kita); fitur
+`BIRTHDAY_MAILCHIMP_ENABLED` tetap `false` di kedua versi jadi aman apa adanya SEKARANG, tapi
+dicatat sbg risiko operasional: begitu diaktifkan, email akan langsung nyata (bukan
+simulasi) — perlu `MAILCHIMP_TEST_LIST_ID` diisi dulu (kosong di versi Vira) sebelum uji.
+`APP_TIMEZONE="Asia/Jakarta"` Vira TIDAK di-merge (di luar scope literal WO) TAPI dicatat
+sbg catatan penting: `BIRTHDAY_SYNC_TIME`/`SEND_TIME` (00:05/08:00) diinterpretasi Laravel
+dlm timezone aplikasi — tanpa `APP_TIMEZONE`, default Laravel = UTC, "08:00" berarti 08:00
+UTC = 15:00 WIB, BUKAN jam 8 pagi WIB yg jelas dimaksud fitur ini. Keputusan tambah atau
+tidak diserahkan Ardi/HQ.

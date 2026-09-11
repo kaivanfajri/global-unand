@@ -74,20 +74,11 @@ class HomeController extends Controller
 		$data['mitra_ln'] = DB::table('tb_mitra')->where('negara_id', '!=', 1)->count();
 		$data['kriteria'] = DB::table('tb_kriteriamitra')->get();
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=kerjasama', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $data['news'] = collect(json_decode($output)->data)->take(4);
-
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=kerjasama&popular', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $data['news_populer'] = collect(json_decode($output)->data)->take(5);
-
+		// Berita dari database global
+		$globalNews = app(\App\Services\GlobalNewsService::class); 
+		$data['news'] = $globalNews->recent(4); 
+		$data['news_populer'] = $globalNews->popular(5);
+		
 		// $data['news'] = DB::table('tb_news')->orderBy('news_id', 'desc')->where('ispublish', 1)->paginate(4);
 		// $data['news_populer'] = DB::table('tb_news')->where('ispublish', 1)->orderBy('view', 'DESC')->skip(0)->take(5)->get();
 

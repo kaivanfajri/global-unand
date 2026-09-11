@@ -31,21 +31,16 @@ class NewsController extends Controller
         $page = $_GET['page'] ?? 1;
         $per_page = 4;
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=kerjasama', [
-            'verify' => false
-        ]);
-        $output = collect(json_decode($response->getBody()->getContents())->data);
-        $data['total_beritas'] = $output->count();
-        $data['beritas'] = $output->skip($per_page*($page-1))->take($per_page);
-        $data['per_page'] = $per_page;
+        $globalNews = app(\App\Services\GlobalNewsService::class);
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=kerjasama&popular', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $data['news_populer'] = collect(json_decode($output)->data)->take(5);
+		// Berita terbaru dengan pagination 
+		$data['total_beritas'] = $globalNews->countRecent();
+
+		$data['beritas'] = $globalNews->recent( $per_page, $per_page * ($page - 1) ); 
+		$data['per_page'] = $per_page;
+
+		// Berita populer 
+		$data['news_populer'] = $globalNews->popular(5);
 
 		// $data['news_populer'] = DB::table('tb_news')
 		// 	->where('ispublish', 1)

@@ -51,19 +51,10 @@ class HomeUserController extends Controller
 
     public function index()
     {
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=inovasi', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $beritapaginate = collect(json_decode($output)->data)->take(4);
+        $globalNews = app(\App\Services\GlobalNewsService::class);
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=inovasi&popular', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $beritaviews = collect(json_decode($output)->data)->take(6);
+        $beritapaginate = $globalNews->recent(4);
+        $beritaviews = $globalNews->popular(6);
 
         $data = [
             'kategoris' => $this->Kategori->TampilData(),
@@ -193,20 +184,17 @@ class HomeUserController extends Controller
         $page = $_GET['page'] ?? 1;
         $per_page = 4;
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=inovasi', [
-            'verify' => false
-        ]);
-        $output = collect(json_decode($response->getBody()->getContents())->data);
-        $total_beritas = $output->count();
-        $beritapaginate = $output->skip($per_page*($page-1))->take($per_page);
+        $globalNews = app(\App\Services\GlobalNewsService::class);
 
-        $client = new \GuzzleHttp\Client();
-        $response = $client->request('GET', 'https://berita-unand.mediatamaweb.co.id/api/berita.php?type=inovasi&popular', [
-            'verify' => false
-        ]);
-        $output = $response->getBody()->getContents();
-        $beritaviews = collect(json_decode($output)->data)->take(6);
+        // Berita terbaru dengan pagination
+        $total_beritas = $globalNews->countRecent();
+        $beritapaginate = $globalNews->recent(
+            $per_page,
+            $per_page * ($page - 1)
+        );
+
+        // Berita populer
+        $beritaviews = $globalNews->popular(6);
 
         $data = [
             'kategoris' => $this->Kategori->TampilData(),
