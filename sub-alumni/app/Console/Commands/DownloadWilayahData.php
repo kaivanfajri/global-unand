@@ -35,7 +35,7 @@ class DownloadWilayahData extends Command
 
     public function handle(): int
     {
-        $this->dataPath = storage_path('app/data');
+        $this->dataPath = public_path('data');
         $force = $this->option('force');
 
         // Check if data already exists
@@ -197,9 +197,9 @@ class DownloadWilayahData extends Command
         $this->table(
             ['Data', 'Count', 'File'],
             [
-                ['Provinces', count($provinces), 'storage/app/data/provinces.json'],
-                ['Regencies', count($regencies), 'storage/app/data/regencies.json'],
-                ['Districts', count($districts), 'storage/app/data/districts.json'],
+                ['Provinces', count($provinces), 'public/data/provinces.json'],
+                ['Regencies', count($regencies), 'public/data/regencies.json'],
+                ['Districts', count($districts), 'public/data/districts.json'],
             ]
         );
     }

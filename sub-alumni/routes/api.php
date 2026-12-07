@@ -20,25 +20,35 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // Region Data API (Local JSON)
 Route::prefix('wilayah')->group(function () {
-    Route::get('/provinces', function () {
-        $path = storage_path('app/data/provinces.json');
-        if (!file_exists($path)) {
+    $resolvePath = static function (string $filename): ?string {
+        $publicPath = public_path("data/{$filename}");
+        if (file_exists($publicPath)) {
+            return $publicPath;
+        }
+
+        $storagePath = storage_path("app/data/{$filename}");
+        return file_exists($storagePath) ? $storagePath : null;
+    };
+
+    Route::get('/provinces', function () use ($resolvePath) {
+        $path = $resolvePath('provinces.json');
+        if ($path === null) {
             return response()->json(['error' => 'Data not found. Run: php artisan wilayah:download'], 404);
         }
         return response()->json(json_decode(file_get_contents($path), true));
     });
 
-    Route::get('/regencies', function () {
-        $path = storage_path('app/data/regencies.json');
-        if (!file_exists($path)) {
+    Route::get('/regencies', function () use ($resolvePath) {
+        $path = $resolvePath('regencies.json');
+        if ($path === null) {
             return response()->json(['error' => 'Data not found. Run: php artisan wilayah:download'], 404);
         }
         return response()->json(json_decode(file_get_contents($path), true));
     });
 
-    Route::get('/regencies/{province_code}', function ($provinceCode) {
-        $path = storage_path('app/data/regencies.json');
-        if (!file_exists($path)) {
+    Route::get('/regencies/{province_code}', function ($provinceCode) use ($resolvePath) {
+        $path = $resolvePath('regencies.json');
+        if ($path === null) {
             return response()->json(['error' => 'Data not found'], 404);
         }
         $regencies = json_decode(file_get_contents($path), true);
@@ -46,9 +56,9 @@ Route::prefix('wilayah')->group(function () {
         return response()->json($filtered);
     });
 
-    Route::get('/districts', function () {
-        $path = storage_path('app/data/districts.json');
-        if (!file_exists($path)) {
+    Route::get('/districts', function () use ($resolvePath) {
+        $path = $resolvePath('districts.json');
+        if ($path === null) {
             return response()->json(['error' => 'Data not found'], 404);
         }
         return response()->json(json_decode(file_get_contents($path), true));
