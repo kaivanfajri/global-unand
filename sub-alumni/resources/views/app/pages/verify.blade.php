@@ -27,7 +27,7 @@
                             <form class="card-body" action="{{ route('app.verify.action') }}" method="post"
                                 enctype="multipart/form-data">
                                 @csrf
-                                <div class="row city-selector-wrapper" data-current-city="{{ $mahasiswa->kota ?? '' }}">
+                                <div class="row city-selector-wrapper" data-current-city="{{ old('kota', $mahasiswa->kota ?? '') }}" data-regencies-url="{{ asset('data/regencies.json') }}">
                                     <div class="col-md-6 col-sm-12">
                                         <div class="form-group">
                                             <label>Nama Lengkap</label>
@@ -113,6 +113,8 @@
                                             <div id="kota-manual-container" style="display: none;">
                                                 <input type="text" class="form-control @error('kota') is-invalid @enderror" 
                                                     id="kota-manual-input" 
+                                                    name="kota"
+                                                    value="{{ old('kota', $mahasiswa->kota) }}"
                                                     placeholder="Ketik nama kota manual (contoh: Tokyo)"
                                                     disabled> 
                                             </div>
@@ -332,7 +334,7 @@
 @endsection
 @section('script')
     <script src="{{ asset('assets/plugins/dropify/js/dropify.min.js') }}"></script>
-    <script src="{{ asset('assets/js/custom/city-selector.js') }}"></script>
+    <script src="{{ asset('assets/js/custom/city-selector.js') }}?v=2"></script>
     <script>
         $(document).ready(function() {
             $('.dropify').dropify();

@@ -45,7 +45,7 @@
                                         </div>
                                     </div>
                                     <form enctype="multipart/form-data"
-                                        action="{{ route('app.mahasiswa.update', $profile->id) }}" method="post" class="city-selector-wrapper" data-current-city="{{ $profile->kota ?? '' }}">
+                                        action="{{ route('app.mahasiswa.update', $profile->id) }}" method="post" class="city-selector-wrapper" data-current-city="{{ old('kota', $profile->kota ?? '') }}" data-regencies-url="{{ asset('data/regencies.json') }}">
                                         @csrf
                                         @method('patch')
                                         <div class="card-body">
@@ -138,7 +138,7 @@
                                                     <select class="form-control select2 @error('negara') is-invalid @enderror" name="negara" id="negara-select">
                                                         <option value="">Pilih Negara</option>
                                                         @foreach ($countries as $country)
-                                                            <option value="{{ $country->name }}" {{ $country->name == $profile->negara ? 'selected' : '' }}>{{ $country->name }}</option>
+                                                            <option value="{{ $country->name }}" {{ $country->name == old('negara', $profile->negara) ? 'selected' : '' }}>{{ $country->name }}</option>
                                                         @endforeach
                                                     </select>
                                                     @error('negara')
@@ -155,7 +155,7 @@
                                                         </select>
                                                     </div>
                                                     <div id="kota-manual-container" style="display: none;">
-                                                        <input type="text" class="form-control @error('kota') is-invalid @enderror" id="kota-manual-input" placeholder="Ketik nama kota manual (contoh: Tokyo)" name="kota">
+                                                        <input type="text" class="form-control @error('kota') is-invalid @enderror" id="kota-manual-input" placeholder="Ketik nama kota manual (contoh: Tokyo)" name="kota" value="{{ old('kota', $profile->kota) }}" disabled>
                                                     </div>
                                                     @error('kota')
                                                         <sup class="text-danger">{{ $message }}</sup>
@@ -503,7 +503,7 @@
 @section('script')
     <script src="{{ asset('assets') }}/bundles/dataTables.bundle.js"></script>
     <script src="{{ asset('assets/plugins/dropify/js/dropify.min.js') }}"></script>
-    <script src="{{ asset('assets/js/custom/city-selector.js') }}"></script>
+    <script src="{{ asset('assets/js/custom/city-selector.js') }}?v=2"></script>
     <script>
         $(function() {
             'use strict';

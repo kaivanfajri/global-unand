@@ -73,6 +73,11 @@ class FixCityData extends Command
      */
     protected function getLocalDataPath(string $file): string
     {
+        $publicPath = public_path("data/{$file}.json");
+        if (file_exists($publicPath)) {
+            return $publicPath;
+        }
+
         return storage_path("app/data/{$file}.json");
     }
 

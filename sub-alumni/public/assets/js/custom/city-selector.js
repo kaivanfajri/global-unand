@@ -1,100 +1,121 @@
 $(function() {
     'use strict';
-    
-    // --- HYBRID CITY INPUT LOGIC (LOCAL API) ---
-    // Data source: Local JSON files (38 provinces, 514 regencies)
-    // Downloaded from wilayah.id via: php artisan wilayah:download
-    const allRegenciesUrl = '/sub-alumni/api/wilayah/regencies';
-    
-    // Find Wrapper
+
+    // --- HYBRID CITY INPUT LOGIC (STATIC PUBLIC JSON + API FALLBACK) ---
+    // Data source: public/data/regencies.json (514 regencies)
     var $wrapper = $('.city-selector-wrapper');
-    if ($wrapper.length === 0) return; // Exit if component not found
-    
-    // Get Data Attributes
-    var currentCity = $wrapper.data('current-city');
-    
-    // Elements
+    if ($wrapper.length === 0) return;
+
+    var currentCity = ($wrapper.data('current-city') || '').toString().trim();
+    var customRegenciesUrl = ($wrapper.data('regencies-url') || '').toString().trim();
+
     var $negaraSelect = $('#negara-select');
     var $kotaSelect = $('#kota-select');
     var $kotaApiContainer = $('#kota-api-container');
     var $kotaManualContainer = $('#kota-manual-container');
     var $kotaManualInput = $('#kota-manual-input');
-    var $kotaCol = $('#kota-col'); // Layout Column (Optional)
+    var $kotaCol = $('#kota-col');
+
+    var candidateUrls = [
+        customRegenciesUrl,
+        '/sub-alumni/data/regencies.json',
+        '/sub-alumni/api/wilayah/regencies',
+        '/data/regencies.json',
+        '/api/wilayah/regencies'
+    ].filter(function(url, index, arr) {
+        return url && arr.indexOf(url) === index;
+    });
+
+    function populateCities(regencies) {
+        var options = [$('<option>').val('').text('Pilih Kota/Kabupaten')];
+        var foundSelected = false;
+        var targetLower = currentCity.toLowerCase();
+
+        regencies.forEach(function(city) {
+            var cityName = (city && city.name ? String(city.name) : '').trim();
+            if (!cityName) return;
+
+            var isSelected = Boolean(currentCity && cityName.toLowerCase() === targetLower);
+            if (isSelected) foundSelected = true;
+
+            options.push(
+                $('<option>').val(cityName).text(cityName).prop('selected', isSelected)
+            );
+        });
+
+        // Preserve existing database value even if formatting differs from Kemendagri list
+        if (currentCity && !foundSelected) {
+            options.push(
+                $('<option>').val(currentCity).text(currentCity).prop('selected', true)
+            );
+        }
+
+        $kotaSelect.empty().append(options);
+
+        if ($kotaSelect.hasClass('select2-hidden-accessible')) {
+            $kotaSelect.trigger('change.select2');
+        } else {
+            $kotaSelect.trigger('change');
+        }
+    }
 
     function checkCountry() {
         var negara = $negaraSelect.val();
-        
+
+        if ($kotaCol.length) {
+            $kotaCol.attr('class', 'col-md-6 col-sm-12');
+        }
+
         if (negara === 'Indonesia') {
-            // MODE: INDONESIA (LOCAL API - ALL CITIES)
-            
-            // Adjust Layout if ID exists
-            if ($kotaCol.length) {
-                $kotaCol.attr('class', 'col-md-6 col-sm-12');
-            }
-            
             $kotaApiContainer.show();
             $kotaManualContainer.hide();
-            
+
             $kotaSelect.prop('disabled', false);
             $kotaManualInput.prop('disabled', true);
-            
-            // Load Cities if empty or only default option (or just pre-selected one)
-            // Indonesia has ~514 cities, so < 10 safe to say "not loaded yet"
+
             if ($kotaSelect.find('option').length < 10) {
                 loadAllRegencies();
             }
         } else {
-            // MODE: INTERNATIONAL (MANUAL)
-            
-            if ($kotaCol.length) {
-                $kotaCol.attr('class', 'col-md-6 col-sm-12');
-            }
-            
             $kotaApiContainer.hide();
             $kotaManualContainer.show();
-            
+
             $kotaSelect.prop('disabled', true);
             $kotaManualInput.prop('disabled', false);
         }
     }
 
     function loadAllRegencies() {
-        // Show loading state
         $kotaSelect.html('<option value="">Memuat data kota...</option>');
 
-        $.ajax({
-            url: allRegenciesUrl,
-            method: 'GET',
-            success: function(data) {
-                // Data is already an array from local API
-                var regencies = Array.isArray(data) ? data : [];
-                
-                var html = '<option value="">Pilih Kota/Kabupaten</option>';
-                // Data is already sorted alphabetically from download script
-                
-                regencies.forEach(function(city) {
-                    var selected = (city.name === currentCity) ? 'selected' : '';
-                    html += `<option value="${city.name}" ${selected}>${city.name}</option>`;
-                });
-                
-                // Update Select and Trigger Change (for Select2)
-                $kotaSelect.html(html).trigger('change');
-            },
-            error: function(xhr) {
-                console.error("Failed to load regencies data.", xhr);
+        function tryFetch(index) {
+            if (index >= candidateUrls.length) {
+                console.error('Failed to load regencies data from all candidate URLs.');
                 $kotaSelect.html('<option value="">Gagal Memuat Data</option>');
-                
-                // Show error message
-                if (xhr.status === 404) {
-                    console.error("Region data not found. Run: php artisan wilayah:download");
-                }
+                return;
             }
-        });
+
+            $.ajax({
+                url: candidateUrls[index],
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    var regencies = Array.isArray(data) ? data : [];
+                    if (regencies.length === 0) {
+                        tryFetch(index + 1);
+                        return;
+                    }
+                    populateCities(regencies);
+                },
+                error: function() {
+                    tryFetch(index + 1);
+                }
+            });
+        }
+
+        tryFetch(0);
     }
 
-    // Event Listeners
     $negaraSelect.on('change', checkCountry);
-    
-    // Initial Run
     checkCountry();
 });

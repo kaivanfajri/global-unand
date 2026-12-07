@@ -38,7 +38,10 @@ class MahasiswaImport implements ToCollection
     public function collection(Collection $rows)
     {
         // Load kota dari file JSON lokal
-        $citiesPath = storage_path('app/data/regencies.json');
+        $citiesPath = public_path('data/regencies.json');
+        if (!file_exists($citiesPath)) {
+            $citiesPath = storage_path('app/data/regencies.json');
+        }
         if (file_exists($citiesPath)) {
             $citiesData = json_decode(file_get_contents($citiesPath), true);
             // Trim nama kota karena ada yang mengandung spasi di akhir (e.g. "Jakarta Utara ")

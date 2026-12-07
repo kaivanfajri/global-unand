@@ -94,7 +94,7 @@
                                                 <select class="form-control select2 @error('negara') is-invalid @enderror" id="negara-select" name="negara">
                                                     <option value="">Pilih Negara</option>
                                                     @foreach ($countries as $country)
-                                                        <option value="{{ $country->name }}" {{ $country->name == $mahasiswa->negara ? 'selected' : '' }}>{{ $country->name }}</option>
+                                                        <option value="{{ $country->name }}" {{ $country->name == old('negara', $mahasiswa->negara) ? 'selected' : '' }}>{{ $country->name }}</option>
                                                     @endforeach
                                                 </select>
                                                 @error('negara')
@@ -104,7 +104,7 @@
                                         </div>
                                         
                                         <!-- City Selector Logic Wrapper -->
-                                        <div class="city-selector-wrapper" data-current-city="{{ $mahasiswa->kota ?? '' }}">
+                                        <div class="city-selector-wrapper" data-current-city="{{ old('kota', $mahasiswa->kota ?? '') }}" data-regencies-url="{{ asset('data/regencies.json') }}">
                                         <div class="form-group row">
                                             <label class="col-md-3 col-form-label">Kota</label>
                                             <div class="col-md-9">
@@ -123,7 +123,7 @@
                                                     <input type="text" class="form-control @error('kota') is-invalid @enderror" 
                                                         id="kota-manual-input" 
                                                         name="kota"
-                                                        value="{{ $mahasiswa->kota }}"
+                                                        value="{{ old('kota', $mahasiswa->kota) }}"
                                                         placeholder="Ketik nama kota manual"
                                                         disabled>
                                                 </div>
@@ -424,7 +424,7 @@
 @section('script')
     <script src="{{ asset('assets') }}/bundles/dataTables.bundle.js"></script>
     <script src="{{ asset('assets/plugins/dropify/js/dropify.min.js') }}"></script>
-    <script src="{{ asset('assets/js/custom/city-selector.js') }}"></script>
+    <script src="{{ asset('assets/js/custom/city-selector.js') }}?v=2"></script>
     <script>
         $(function() {
             'use strict';
