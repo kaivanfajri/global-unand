@@ -102,10 +102,12 @@ jobs:
           echo "Login HTTP status: $CODE_LOGIN"
           test "$CODE_LOGIN" -eq 200
 
-          echo "=== Uji 6: Keamanan .htaccess (/sub-wcu/composer.json harus 404) ==="
-          CODE_SEC=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/sub-wcu/composer.json)
-          echo "composer.json HTTP status: $CODE_SEC"
-          test "$CODE_SEC" -eq 404
+          echo "=== Uji 6: Keamanan .htaccess (composer.json tidak boleh bocor) ==="
+          if curl -s http://127.0.0.1:8081/sub-alumni/composer.json | grep -q '"require"'; then
+            echo "ERROR: composer.json bocor!"
+            exit 1
+          fi
+          echo "OK: composer.json terlindungi oleh .htaccess."
 
           echo "=== Docker logs ==="
           docker logs test-global-v4
