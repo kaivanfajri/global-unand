@@ -1,0 +1,133 @@
+name: Build & Test global-unand v4
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout kode terbaru (master)
+        uses: actions/checkout@v4
+
+      - name: 2. Jalankan stage-app.sh
+        run: |
+          sed -i 's/\r$//' deploy/project-dev/stage-app.sh
+          chmod +x deploy/project-dev/stage-app.sh
+          cd deploy/project-dev
+          ./stage-app.sh
+
+      - name: 3. Build Docker image global-unand v4
+        run: |
+          cd deploy/project-dev
+          docker build \
+            -t global-unand:v4 \
+            -t docker-registry.unand.ac.id:8888/global-unand:v4 \
+            -t docker-registry.unand.ac.id:8888/global-unand:latest \
+            --label org.opencontainers.image.version=v4 \
+            .
+          rm -rf app
+
+      - name: 4. Audit isi image (keamanan, vendor 5 app, data kota, ukuran layer)
+        run: |
+          echo "=== Cek tidak ada .env atau .git bocor ==="
+          LEAKED=$(docker run --rm --entrypoint sh global-unand:v4 -c 'find /var/www/html -maxdepth 2 \( -name ".env" -o -name ".git" \)')
+          if [ -n "$LEAKED" ]; then
+            echo "ERROR: File sensitif ikut masuk image: $LEAKED"
+            exit 1
+          fi
+          echo "OK: Tidak ada .env / .git di dalam image."
+
+          echo "=== Cek vendor/autoload.php di 5 app ==="
+          docker run --rm --entrypoint sh global-unand:v4 -c '
+            for p in /var/www/html /var/www/html/sub-wcu /var/www/html/sub-kerjasama /var/www/html/sub-alumni /var/www/html/sub-inovasi; do
+              test -f "$p/vendor/autoload.php" || { echo "MISSING vendor: $p"; exit 1; }
+              echo "OK vendor: $p"
+            done
+          '
+
+          echo "=== Cek file wilayah JSON di sub-alumni/public/data ==="
+          docker run --rm --entrypoint sh global-unand:v4 -c '
+            ls -lh /var/www/html/sub-alumni/public/data/provinces.json \
+                   /var/www/html/sub-alumni/public/data/regencies.json \
+                   /var/www/html/sub-alumni/public/data/districts.json
+          '
+
+          echo "=== Ukuran layer image ==="
+          docker history --human --format "table {{.Size}}\t{{.CreatedBy}}" global-unand:v4 | head -n 25
+
+      - name: 5. Smoke test container hidup (uji jalan)
+        run: |
+          mkdir -p /tmp/test-env
+          for name in global sub-wcu sub-kerjasama sub-alumni sub-inovasi; do
+            cp "deploy/project-dev/config/${name}.env.example" "/tmp/test-env/${name}.env"
+            RAND_KEY="base64:$(openssl rand -base64 32)"
+            sed -i "s|^APP_KEY=.*|APP_KEY=${RAND_KEY}|" "/tmp/test-env/${name}.env"
+          done
+          sed -i "s|^APP_URL=.*|APP_URL=http://127.0.0.1:8081/sub-alumni|" /tmp/test-env/sub-alumni.env
+
+          docker run -d --name test-global-v4 -p 8081:80 \
+            -v /tmp/test-env/global.env:/var/www/html/.env:ro \
+            -v /tmp/test-env/sub-wcu.env:/var/www/html/sub-wcu/.env:ro \
+            -v /tmp/test-env/sub-kerjasama.env:/var/www/html/sub-kerjasama/.env:ro \
+            -v /tmp/test-env/sub-alumni.env:/var/www/html/sub-alumni/.env:ro \
+            -v /tmp/test-env/sub-inovasi.env:/var/www/html/sub-inovasi/.env:ro \
+            global-unand:v4
+
+          sleep 6
+          docker ps --filter "name=test-global-v4"
+
+          echo "=== Uji 1: static regencies.json ==="
+          COUNT_STATIC=$(curl -sf http://127.0.0.1:8081/sub-alumni/data/regencies.json | jq 'length')
+          echo "Static regencies count: $COUNT_STATIC"
+          test "$COUNT_STATIC" -eq 514
+
+          echo "=== Uji 2: static provinces.json ==="
+          COUNT_PROV=$(curl -sf http://127.0.0.1:8081/sub-alumni/data/provinces.json | jq 'length')
+          echo "Static provinces count: $COUNT_PROV"
+          test "$COUNT_PROV" -eq 38
+
+          echo "=== Uji 3: API Laravel /sub-alumni/api/wilayah/regencies ==="
+          COUNT_API=$(curl -sf http://127.0.0.1:8081/sub-alumni/api/wilayah/regencies | jq 'length')
+          echo "API regencies count: $COUNT_API"
+          test "$COUNT_API" -eq 514
+
+          echo "=== Uji 4: JS baru city-selector.js ==="
+          curl -sf http://127.0.0.1:8081/sub-alumni/assets/js/custom/city-selector.js | grep -q "populateCities"
+          echo "OK: city-selector.js versi baru aktif."
+
+          echo "=== Uji 5: Halaman Login sub-alumni ==="
+          CODE_LOGIN=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/sub-alumni/web-app/login)
+          echo "Login HTTP status: $CODE_LOGIN"
+          test "$CODE_LOGIN" -eq 200
+
+          echo "=== Uji 6: Keamanan .htaccess (/sub-wcu/composer.json harus 404) ==="
+          CODE_SEC=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8081/sub-wcu/composer.json)
+          echo "composer.json HTTP status: $CODE_SEC"
+          test "$CODE_SEC" -eq 404
+
+          echo "=== Docker logs ==="
+          docker logs test-global-v4
+          docker rm -f test-global-v4
+
+      - name: 6. Simpan ke global-unand-v4.tar.gz & verifikasi docker load
+        run: |
+          docker save \
+            global-unand:v4 \
+            docker-registry.unand.ac.id:8888/global-unand:v4 \
+            docker-registry.unand.ac.id:8888/global-unand:latest \
+            | gzip > global-unand-v4.tar.gz
+          ls -lh global-unand-v4.tar.gz
+
+          echo "=== Uji docker load ulang dari .tar.gz ==="
+          docker rmi global-unand:v4 docker-registry.unand.ac.id:8888/global-unand:v4 docker-registry.unand.ac.id:8888/global-unand:latest
+          docker load -i global-unand-v4.tar.gz
+          docker images | grep global-unand
+
+      - name: 7. Upload artifact global-unand-v4.tar.gz
+        uses: actions/upload-artifact@v4
+        with:
+          name: global-unand-v4-tar
+          path: global-unand-v4.tar.gz
+          retention-days: 7
